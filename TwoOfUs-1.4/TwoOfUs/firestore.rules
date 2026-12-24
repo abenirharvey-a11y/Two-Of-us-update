@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // true when the person asking and "owner" are both in the owner's pair
+    function partnerOf(owner, data) {
+      return signedIn() && 'pair' in data
+        && exists(/databases/$(database)/documents/pairs/$(data.pair))
+        && request.auth.uid in get(/databases/$(database)/documents/pairs/$(data.pair)).data.members
+        && owner in get(/databases/$(database)/documents/pairs/$(data.pair)).data.members;
+    }
+
+    match /pairs/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.members == [request.auth.uid];
+      // exactly one partner can join, and only once
+      allow update: if signedIn()
+        && resource.data.members.size() == 1
+        && request.resource.data.members == [resource.data.members[0], request.auth.uid]
+        && request.auth.uid != resource.data.members[0];
+      allow delete: if signedIn() && request.auth.uid in resource.data.members;
+    }
+
+    match /users/{id} {
+      allow read: if signedIn() && (request.auth.uid == id || partnerOf(id, resource.data));
+      allow write: if signedIn() && request.auth.uid == id;
+
+      // history is readable by the partner only while the owner is sharing
+      match /days/{day} {
+        allow read: if signedIn() && (request.auth.uid == id
+          || (partnerOf(id, get(/databases/$(database)/documents/users/$(id)).data)
+              && get(/databases/$(database)/documents/users/$(id)).data.sharing == true));
+        allow write: if signedIn() && request.auth.uid == id;
+      }
+    }
+  }
+}
