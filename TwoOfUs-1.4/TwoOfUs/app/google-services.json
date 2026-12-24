@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "218634958455",
+    "project_id": "twoofus-41dd3",
+    "storage_bucket": "twoofus-41dd3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:218634958455:android:d0bbe26a9a1fc4a0ba3872",
+        "android_client_info": {
+          "package_name": "com.twoofus.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCjqOmGhn95SVRXQilP9iBa9agMnijg4TA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
