@@ -1,23 +1,49 @@
+
 name: Build APK
-on: [push, workflow_dispatch]
+
+on:
+  push:
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: TwoOfUs-preview/TwoOfUs
+
     steps:
-      - uses: actions/checkout@v4
-      - run: test -f app/google-services.json
-      - uses: actions/setup-java@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Find Android project
+        run: |
+          PROJECT_DIR=$(find . -type f -name settings.gradle.kts \
+            -not -path '*/build/*' -print -quit | xargs dirname)
+
+          if [ -z "$PROJECT_DIR" ] || \
+             [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
+            echo "Android project not found!"
+            echo "Please check your repository folder structure."
+            exit 1
+          fi
+
+          echo "Found project: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
-      - run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
+          gradle-version: 8.9
+
+      - name: Build APK
+        run: gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: TwoOfUs-apk
-          path: TwoOfUs-preview/TwoOfUs/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
